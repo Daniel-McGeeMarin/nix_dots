@@ -28,6 +28,31 @@
     };
   };
 
+  # Don't load ucsi_acpi, the driver that asks the firmware about USB-C ports
+  # (2026-11-04).
+  #
+  # On this Gram (16T90SP, BIOS 16T90SPF08) the firmware stops answering it:
+  # from 2026-11-03 the kernel logged GET_CONNECTOR_STATUS failed (-110/-95),
+  # UCSI_GET_PDOS failed and "failed to register partner alt modes" every
+  # 5-40 s on con2 (the PD charger), about 1,200 times over three boots, with
+  # none on 11-01 and 11-02. The port's kworker sat in D state for over an
+  # hour, with the EC query and i915 flip workers stuck beside it: IO
+  # pressure sat at ~20% with no disk IO, and the desktop froze and stuttered.
+  # The kernel's LG Gram UCSI quirk only matches the "LG gram PC" family; this
+  # machine reports "gram360", and the driver has no module option for it.
+  #
+  # What it costs: /sys/class/typec and the two ucsi-source-psy power-supply
+  # entries go away, so the OS no longer sees the charger's PD wattage or
+  # what is plugged into the USB-C ports. Charging (AC0/BAT0 come from ACPI,
+  # not UCSI), USB data and Thunderbolt keep working. The OS does not drive
+  # the Type-C mux here (intel_pmc_mux is not loaded), so DisplayPort over
+  # USB-C should keep working too; check it the next time a USB-C monitor is
+  # plugged in.
+  #
+  # Undo: delete this line and rebuild, or for one boot only run
+  # `sudo modprobe ucsi_acpi`. Worth retrying after a BIOS update from LG.
+  boot.blacklistedKernelModules = [ "ucsi_acpi" ];
+
   hardware.firmware = [ pkgs.sof-firmware ];
 
   environment.systemPackages = with pkgs; [
