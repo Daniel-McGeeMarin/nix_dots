@@ -23,13 +23,21 @@
 #    phone does.
 #
 # 3. No Wi-Fi power saving: iwlwifi drops and stalls with it on (16
-#    "disassociated due to inactivity" drops 2026-09-25..10-01).
+#    "disassociated due to inactivity" drops 2026-09-25..10-01). NM's
+#    powersave only covers the link; the card's own firmware still ran its
+#    "balanced" scheme (iwlmvm power_scheme=2), and the firmware crashed or
+#    hung under it: "Microcode SW error" 11-14 08:21 and 13:32 PT, "Queue 1
+#    is stuck" 11-15 17:04 PT, "Tx queue alloc failed" 11-11 and 11-15.
+#    power_scheme=1 keeps the card always awake (CAM): a little battery for
+#    a card that stays up. If the firmware still crashes, the next step is
+#    `options iwlwifi disable_11ax=1` (stable but slower).
 #
 # The home profile itself (one copy, priority 100, autoconnect-retries 0 so
 # NM never stops retrying) lives in NM's saved profiles, not here.
 {
   boot.extraModprobeConfig = ''
     options cfg80211 ieee80211_regdom=US
+    options iwlmvm power_scheme=1
   '';
   hardware.wirelessRegulatoryDatabase = true;
 
