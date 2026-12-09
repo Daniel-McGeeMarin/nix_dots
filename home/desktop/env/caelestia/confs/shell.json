@@ -223,8 +223,8 @@
                         "systemctl",
                         "suspend-then-hibernate"
                     ],
-                    "inhibitWhenAudio": false,
-                    "inhibitWhenCharging": false,
+                    "inhibitWhenAudio": true,
+                    "inhibitWhenCharging": true,
                     "respectInhibitors": true,
                     "timeout": 3000
                 }
