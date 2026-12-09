@@ -27,6 +27,8 @@
         border = false;
         alang = "jp,en";
         profile = lib.mkDefault "high-quality";
+        # Hyprland's colour management mis-converts mpv's colour hint: whites blow out, shadows crush.
+        target-colorspace-hint = "no";
       };
 
       scriptOpts = {

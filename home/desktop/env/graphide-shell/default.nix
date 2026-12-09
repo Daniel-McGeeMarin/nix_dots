@@ -135,5 +135,18 @@ in
   })
   # The sidebar no longer widens while a reminder is owed (Darling,
   # 2026-11-08: "just have it not happen anymore"); upstream's grow stays off.
+  #
+  # Upstream `go_iv11.py` / `go_iv16.py` fail their Euclid IV.11 assertion
+  # on the default layout in graphide-tools@25025aa1; skip those two plates
+  # so the rest of the series still builds.
+  (lib.optionalAttrs (options.programs.graphide-shell ? plates
+      && options.programs.graphide-shell.plates ? only) {
+    programs.graphide-shell.plates.only =
+      let
+        catalogue = import "${inputs.graphide-tools}/nix/home-manager/quickshell/plates/catalogue.nix";
+        broken = [ "pentagon" "fifteen-angled-figure" ];
+      in
+      map (p: p.id) (lib.filter (p: !(lib.elem p.id broken)) catalogue);
+  })
   ]);
 }

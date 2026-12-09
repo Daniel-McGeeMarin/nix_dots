@@ -16,16 +16,15 @@
 #-------------------------------------------------------------------------------
 # CONFIGURATION
 #-------------------------------------------------------------------------------
-RANGES="1-12 21-22"
-TOGGLE_RANGES="21-22"
+TOGGLE_RANGE="21-22"
 
-# Rotation when entering/leaving TOGGLE_RANGES (e.g. vertical for 21–22, landscape otherwise)
+# Rotation when entering/leaving TOGGLE_RANGE (e.g. vertical for 21–22, landscape otherwise)
 # Set to 1 to enable; 0 to disable.
 ROTATE_WITH_TOGGLE_RANGE="${ROTATE_WITH_TOGGLE_RANGE:-1}"
 ROTATE_SCREEN="${ROTATE_SCREEN:-eDP-1}"
-# Monitor keyword suffix (after "name,"): preferred,auto,<scale>,transform,<0|1>
-ROTATE_LANDSCAPE_MONITOR="${ROTATE_LANDSCAPE_MONITOR:-preferred,auto,1.5,transform,0}"
-ROTATE_VERTICAL_MONITOR="${ROTATE_VERTICAL_MONITOR:-preferred,auto,2,transform,1}"
+# Pin eDP-1 to 0x0 (left) so rotation never reorders monitors relative to external.
+ROTATE_LANDSCAPE_MONITOR="${ROTATE_LANDSCAPE_MONITOR:-preferred,0x0,1.5,transform,0}"
+ROTATE_VERTICAL_MONITOR="${ROTATE_VERTICAL_MONITOR:-preferred,0x0,2,transform,1}"
 ROTATE_LANDSCAPE_INPUT="${ROTATE_LANDSCAPE_INPUT:-0}"
 ROTATE_VERTICAL_INPUT="${ROTATE_VERTICAL_INPUT:-1}"
 #===============================================================================
@@ -116,6 +115,16 @@ if [[ "$DIRECTION" == "rotation-landscape" ]]; then
   exit 0
 fi
 
+# Choose ranges dynamically: in dual-monitor mode, keep swipes/scrolls scoped
+# to the focused monitor's pinned range (1-5 external, 6-10 laptop) instead of
+# jumping across screens. In single-monitor mode, cycle across all 1-10.
+ENABLED_MONITORS=$("$HYPRCTL" monitors -j | "$JQ" '[.[] | select(.disabled == false)] | length')
+if (( ENABLED_MONITORS >= 2 )); then
+  RANGES="1-5 6-10 ${TOGGLE_RANGE}"
+else
+  RANGES="1-10 ${TOGGLE_RANGE}"
+fi
+
 CURRENT_RAW=$("$HYPRCTL" activeworkspace -j | "$JQ" -r .name)
 
 # Sanitize workspace name
@@ -124,31 +133,24 @@ CURRENT_NUM=1
 
 # Always update memory for the current range before moving
 save_range_last_ws "$CURRENT_NUM"
+if (( CURRENT_NUM >= 1 && CURRENT_NUM <= 10 )); then
+  echo "$CURRENT_NUM" > "$CACHE_DIR/last_normal"
+fi
 
-#--- TOGGLE LOGIC (Range Jumping) ---
+#--- TOGGLE LOGIC (Range Jumping between normal workspaces and 21-22) ---
 if [[ "$DIRECTION" == "toggle" ]]; then
-  # Determine which range we are jumping TO
-  # If we are in 21-22, we jump to 1-12. If in 1-12, we jump to 21-22.
-  FIRST_RANGE="${RANGES%% *}"
-  SECOND_RANGE="${RANGES##* }"
-  
   CURRENT_RANGE=$(find_range_for_workspace "$CURRENT_NUM")
-  
-  if [[ "$CURRENT_RANGE" == "$SECOND_RANGE" ]]; then
-    TARGET_RANGE="$FIRST_RANGE"
-  else
-    TARGET_RANGE="$SECOND_RANGE"
-  fi
 
-  TARGET=$(get_range_last_ws "$TARGET_RANGE")
-
-  # Optional: rotate display when entering/leaving toggle range (21–22 = vertical)
-  if [[ "$ROTATE_WITH_TOGGLE_RANGE" == "1" ]]; then
-    if [[ "$TARGET_RANGE" == "$SECOND_RANGE" ]]; then
-      apply_vertical
+  if [[ "$CURRENT_RANGE" == "$TOGGLE_RANGE" ]]; then
+    if [[ -f "$CACHE_DIR/last_normal" ]]; then
+      TARGET=$(cat "$CACHE_DIR/last_normal")
     else
-      apply_landscape
+      TARGET=1
     fi
+    apply_landscape
+  else
+    TARGET=$(get_range_last_ws "$TOGGLE_RANGE")
+    apply_vertical
   fi
 
   "$HYPRCTL" dispatch workspace "$TARGET"

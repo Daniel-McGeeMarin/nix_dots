@@ -6,6 +6,16 @@ let
   hyprWorkspaceCycle = pkgs.writeShellScriptBin "hypr-workspace-cycle" (builtins.readFile ./hypr-workspace-cycle.sh);
   hyprWorkspaceNext = pkgs.writeShellScriptBin "hypr-workspace-next" ''exec "${hyprWorkspaceCycle}/bin/hypr-workspace-cycle" next'';
   hyprWorkspacePrev = pkgs.writeShellScriptBin "hypr-workspace-prev" ''exec "${hyprWorkspaceCycle}/bin/hypr-workspace-cycle" prev'';
+  hyprMonitorSync = pkgs.writeShellApplication {
+    name = "hypr-monitor-sync";
+    runtimeInputs = [ pkgs.coreutils pkgs.hyprland pkgs.jq pkgs.socat ];
+    text = builtins.readFile ./hypr-monitor-sync.sh;
+  };
+  hyprMonitorAction = pkgs.writeShellApplication {
+    name = "hypr-monitor-action";
+    runtimeInputs = [ pkgs.coreutils pkgs.hyprland pkgs.jq ];
+    text = builtins.readFile ./hypr-monitor-action.sh;
+  };
 in
 {
   imports = [
@@ -30,6 +40,7 @@ in
       WLR_NO_HARDWARE_CURSORS = "1";
       XCURSOR_SIZE = "48";
       NIXOS_OZONE_WL = "1";
+      ELECTRON_OZONE_PLATFORM_HINT = "auto";
       MOZ_ENABLE_WAYLAND = "1";
     };
 
@@ -37,6 +48,8 @@ in
       hyprWorkspaceCycle
       hyprWorkspaceNext
       hyprWorkspacePrev
+      hyprMonitorSync
+      hyprMonitorAction
       inputs.nixpkgs-unstable.legacyPackages.${pkgs.system}.nwg-drawer
       pkgs.wtype
       pkgs.grimblast
@@ -118,6 +131,24 @@ in
         Slice = "session.slice";
         TimeoutStopSec = "5sec";
         Restart = "on-failure";
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
+
+    # Keeps the dual-monitor workspace split (1-5 external, 6-10 laptop; 1-10
+    # collapsed when unplugged) in sync across hotplugs and config reloads.
+    systemd.user.services.hypr-monitor-sync = {
+      Unit = {
+        Description = "Hyprland dual-monitor workspace pin sync";
+        PartOf = [ "graphical-session.target" ];
+        After = [ "graphical-session.target" ];
+        ConditionEnvironment = "WAYLAND_DISPLAY";
+      };
+      Service = {
+        ExecStart = "${hyprMonitorSync}/bin/hypr-monitor-sync";
+        Slice = "session.slice";
+        Restart = "on-failure";
+        RestartSec = 2;
       };
       Install.WantedBy = [ "graphical-session.target" ];
     };

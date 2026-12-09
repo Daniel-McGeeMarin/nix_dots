@@ -22,21 +22,30 @@
 #    skips a radio that refuses it and tries the next within seconds, like a
 #    phone does.
 #
-# 3. No Wi-Fi power saving: iwlwifi drops and stalls with it on (16
-#    "disassociated due to inactivity" drops 2026-09-25..10-01). NM's
-#    powersave only covers the link; the card's own firmware still ran its
-#    "balanced" scheme (iwlmvm power_scheme=2), and the firmware crashed or
-#    hung under it: "Microcode SW error" 11-14 08:21 and 13:32 PT, "Queue 1
-#    is stuck" 11-15 17:04 PT, "Tx queue alloc failed" 11-11 and 11-15.
-#    power_scheme=1 keeps the card always awake (CAM): a little battery for
-#    a card that stays up. If the firmware still crashes, the next step is
-#    `options iwlwifi disable_11ax=1` (stable but slower).
+# 3. No Wi-Fi power saving & disable 802.11ax (Wi-Fi 6 / 6E):
+#    iwlwifi drops and stalls with power saving on (16 "disassociated due to
+#    inactivity" drops 2026-09-25..10-01). NM's powersave only covers the link,
+#    so iwlmvm power_scheme=1 keeps the firmware awake (CAM) and iwlwifi
+#    power_save=0 locks driver power saving off.
 #
-# The home profile itself (one copy, priority 100, autoconnect-retries 0 so
-# NM never stops retrying) lives in NM's saved profiles, not here.
+#    Even with power_scheme=1 active, the AX211 (ma-b0-gf-a0-89.ucode on 6.12)
+#    still crashed 36 times in 7 days (2026-11-26..12-01, "Microcode SW error"
+#    0x000010BA | ADVANCED_SYSASSERT) plus 31/day "Unhandled alg: 0x707" errors,
+#    and wpa_supplicant kept disconnecting from healthy 5 GHz (-66 dBm) to chase
+#    the Xfinity gateway's weak 27% 6 GHz radio (84 auth tries, 17 blackouts of
+#    10-34s on 2026-12-01 alone). Because 6 GHz requires 802.11ax (HE),
+#    `disable_11ax=1` permanently disables 6 GHz across ALL routers everywhere
+#    and eliminates the AX211 11ax/WPA3 firmware crashes while keeping 5 GHz on
+#    802.11ac (up to 866 Mbps).
+#
+# The home profile itself (one copy, priority 100, autoconnect-retries 0,
+# pinned to 5 GHz via `802-11-wireless.band a` and `bssid 4E:D7:4A:A6:FE:1A`
+# to stop 5<->2.4 GHz WNM band-steering and 30s bgscan jitter) lives in NM's
+# saved profiles, not here.
 {
   boot.extraModprobeConfig = ''
     options cfg80211 ieee80211_regdom=US
+    options iwlwifi disable_11ax=1 power_save=0
     options iwlmvm power_scheme=1
   '';
   hardware.wirelessRegulatoryDatabase = true;

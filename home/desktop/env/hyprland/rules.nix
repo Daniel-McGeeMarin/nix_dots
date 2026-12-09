@@ -81,6 +81,7 @@ in
       "noanim,title:^(TODO)$"
 
       ### Workspace assignments ###
+      (w 4 "class:^(comms-hub|CommsHub)$")
       (w 5 "title:^(Signal)$")
       (w 6 "class:^(steam)$")
       (w 6 "class:.*steam_app.*")

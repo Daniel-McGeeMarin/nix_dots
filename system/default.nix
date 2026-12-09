@@ -109,6 +109,24 @@
 
   services.tailscale = {
     enable = true;
+    # Pull Tailscale >= 1.106.4 (fixes TS-2026-013..019; nixos-25.11 is stuck on 1.90.9,
+    # nixpkgs-unstable is 1.104.7). Falls back to pkgs.unstable.tailscale automatically
+    # once nixpkgs-unstable reaches >= 1.106.4.
+    package =
+      if lib.versionOlder pkgs.unstable.tailscale.version "1.106.4" then
+        pkgs.unstable.tailscale.overrideAttrs (finalAttrs: _: {
+          version = "1.106.4";
+          src = pkgs.unstable.fetchFromGitHub {
+            owner = "tailscale";
+            repo = "tailscale";
+            tag = "v${finalAttrs.version}";
+            hash = "sha256-Mgi9NeM+U/Abkz1HCHg0vTrEOS4FJpASmJBGIvIVnPE=";
+          };
+          patches = [ ];
+          vendorHash = "sha256-NCb6McDN52eo4QAeLyMTg7U7pNPeX91yy85LGv9sNJA=";
+        })
+      else
+        pkgs.unstable.tailscale;
     openFirewall = true;
   };
 

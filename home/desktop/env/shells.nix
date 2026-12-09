@@ -201,6 +201,7 @@ let
                 launcher) ${caelestiaDrawer} launcher ;;
                 sidebar)  ${caelestiaDrawer} sidebar ;;
                 desktops) ${viewAgentDesktops}/bin/view-agent-desktops-rofi ;;
+                vault)    rofi-vault ;;
                 *)        note "rice" "no '$surface' in caelestia" ;;
               esac
               ;;

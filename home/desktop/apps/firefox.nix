@@ -15,8 +15,6 @@ in
     programs.firefox = {
       enable = true;
 
-      nativeMessagingHosts = [ pkgs.tridactyl-native ];
-
       policies = {
         DisableTelemetry = true;
         DisableFirefoxStudies = true;
@@ -48,13 +46,14 @@ in
             (extension "bitwarden-password-manager" "{446900e4-71c2-419f-a6a7-df9c091e268b}")
             (extension "video-downloadhelper"       "{b9db16a4-6edc-47ec-a1f4-b86292ed211d}")
             (extension "libredirect"                "7esoorv3@alefvanoon.anonaddy.me")
-            (extension "tridactyl-vim"              "tridactyl.vim@cmcaine.co.uk")
           ] // {
             # Dropped 2026-10-26: CaelestiaFox themed the browser and pages
             # from the shell's colour scheme, through Dark Reader. Blocked, not
             # just left out, so Firefox uninstalls the copies it already has.
             "caelestiafox@caelestia.org".installation_mode = "blocked";
             "addon@darkreader.org".installation_mode = "blocked";
+            # Dropped 2026-11-28: blocked so Firefox uninstalls the existing copy.
+            "tridactyl.vim@cmcaine.co.uk".installation_mode = "blocked";
           };
       };
 
@@ -90,9 +89,6 @@ in
           "browser.aboutConfig.showWarning" = false;
           "devtools.chrome.enabled"         = true;
 
-          # ── Tridactyl: allow it on more pages ─────────────────────────────────
-          "extensions.webextensions.restrictedDomains" = "";
-
           # ── PotatoFox required ─────────────────────────────────────────────────
           "svg.context-properties.content.enabled"    = true;
           "layout.css.has-selector.enabled"           = true;
@@ -105,6 +101,10 @@ in
           "widget.gtk.ignore-bogus-leave-notify"      = 1;
           "browser.uidensity"                         = 1;
           "uc.tweak.translucency"                     = true;
+          # Opaque page area: with this on, any page that leaves its own
+          # background unset (Google Calendar booking pages, many others)
+          # shows the dark window through it, so its dark text goes unreadable.
+          "browser.tabs.allow_transparent_browser"    = false;
         };
 
         search = {
@@ -167,46 +167,5 @@ in
         wl-copy "(extension \"$(printf "$1" | awk -F '/' '{printf $7 }')\" \"$(curl -s "$1" | tr ',' '\n' | grep byGUID | tail -n 1 | awk -F '"' '{printf $4}')\")" && notify-send "ext copied"
       '')
     ];
-
-    xdg.configFile."tridactyl/tridactylrc".text = ''
-      bind ;c hint -Jc [class*="expand"],[class*="togg"],[class="comment_folder"]
-
-      bind d composite tabprev; tabclose #
-      bind D tabclose
-      bindurl reddit.com gu urlparent 4
-
-      bindurl www.google.com f hint -Jc #search a
-      bindurl www.google.com F hint -Jbc #search a
-
-      bind gd tabdetach
-      bind gD composite tabduplicate; tabdetach
-
-      bind gr reader
-      bind gR reader --tab
-
-      js tri.browserBg.runtime.getPlatformInfo().then(os=>{const editorcmd = os.os=="linux" ? "foot nvim" : "auto"; tri.config.set("editorcmd", editorcmd)})
-
-      set hintfiltermode vimperator-reflow
-      set hintdelay 100
-      xamo_quiet
-
-      jsb browser.webRequest.onHeadersReceived.addListener(tri.request.clobberCSP,{urls:["<all_urls>"],types:["main_frame"]},["blocking","responseHeaders"])
-
-      command translate js let googleTranslateCallback = document.createElement('script'); googleTranslateCallback.innerHTML = "function googleTranslateElementInit(){ new google.translate.TranslateElement(); }"; document.body.insertBefore(googleTranslateCallback, document.body.firstChild); let googleTranslateScript = document.createElement('script'); googleTranslateScript.charset="UTF-8"; googleTranslateScript.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit&tl=&sl=&hl="; document.body.insertBefore(googleTranslateScript, document.body.firstChild);
-
-      command nixext composite get_current_url | ! nixffext
-
-      set smoothscroll true
-      bind J tabnext
-      bind K tabprev
-
-      # Tridactyl persists autocmds in its own extension storage, so dropping
-      # an `autocmd` line from this rc does NOT remove it from a profile that
-      # already sourced it. This clears the youtube.com -> inv.nadeko.net
-      # urlmodify autocmds that used to live here (the second one fired on
-      # every page load, which made the redirect impossible to escape from
-      # inside Firefox). Keep this line unless you add autocmds below it.
-      unset autocmds
-    '';
   };
 }

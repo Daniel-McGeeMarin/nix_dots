@@ -38,6 +38,7 @@
       brave
       vscodium
       unstable.unfree.code-cursor
+      unstable.unfree.antigravity-ide
 
       # ── System & desktop ──────────────────────────────────────────────────────
       brightnessctl

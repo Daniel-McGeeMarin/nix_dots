@@ -51,6 +51,9 @@ in
     xdg.configFile."caelestia/shell-tokens.json".source =
       config.lib.file.mkOutOfStoreSymlink
         "${config.home.homeDirectory}/nixos/home/desktop/env/caelestia/confs/shell-tokens.json";
+    xdg.configFile."caelestia/cli.json".source =
+      config.lib.file.mkOutOfStoreSymlink
+        "${config.home.homeDirectory}/nixos/home/desktop/env/caelestia/confs/cli.json";
 
     home.activation.caelestiaWallpaperDir = lib.hm.dag.entryAfter ["writeBoundary"] ''
       $DRY_RUN_CMD ${pkgs.gnused}/bin/sed -i \

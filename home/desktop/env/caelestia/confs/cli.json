@@ -1,0 +1,5 @@
+{
+  "theme": {
+    "postHook": "sh -c 'for p in \"$(command -v python3 2>/dev/null)\" \"$HOME/.nix-profile/bin/python3\" /run/current-system/sw/bin/python3; do [ -x \"$p\" ] && exec \"$p\" \"$HOME/nixos/home/desktop/env/caelestia/t3-theme-sync.py\"; done'"
+  }
+}

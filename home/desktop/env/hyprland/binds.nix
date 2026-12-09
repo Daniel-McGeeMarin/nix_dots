@@ -12,14 +12,13 @@ let
     bashOptions = [ ];
     text = builtins.readFile ./graphide-master.sh;
   };
-  # Super+Shift+W runs the monolith checkout's master-switch, so it changes
-  # without a nixswitch.
+  # Explicitly update the running native instance, keeping agent terminals.
   graphideMasterSwitch = pkgs.writeShellApplication {
     name = "graphide-master-switch";
     runtimeInputs = with pkgs; [ coreutils findutils gnused git jq libnotify util-linux ];
     bashOptions = [ ];
     text = ''
-      exec "$HOME/Documents/startup/Graphide/monolith/gred-rs/scripts/master-switch" "$@"
+      exec "$HOME/.local/bin/gdev" run master --rebuild "$@"
     '';
   };
 in
@@ -47,13 +46,14 @@ in
         ''SUPER,n,exec,bash -c 'printf "${secrets.hypr.workLinkedinUrl}" | wl-copy --trim-newline && hyprctl dispatch sendshortcut "CTRL,V,"' ''
 
         "$mainMod,Q,exec,kitty"
-        # Graphide on the monolith checkout through gdev's master instance.
-        # Super+Shift+Q gets the newest published master ready in the
-        # background and toasts when it is; Super+Shift+W closes the old
-        # window and opens the ready build in a few seconds, terminals kept.
-        # See ./graphide-master.sh and the checkout's gred-rs/scripts/master-key.
+        # Open native Graphide with Q; rebuild and restart it with W.
+        # gdev preserves the instance state and running agent terminals.
         "$mainMod SHIFT,Q,exec,${graphideMaster}/bin/graphide-master"
         "$mainMod SHIFT,W,exec,${graphideMasterSwitch}/bin/graphide-master-switch"
+        # Reword the clipboard into Dan's own voice (graphide-tools
+        # utilities/reword); the result goes back to the clipboard and a
+        # notice shows it. Full path: ~/.local/bin is not on Hyprland's PATH.
+        "$mainMod ALT,R,exec,$HOME/.local/bin/reword --notify"
         "$mainMod,C,killactive,"
         "CTRL$mainMod,M,exit,"
         "$mainMod,E,exec,xdg-open '/'"
@@ -98,11 +98,17 @@ in
         # Swap the whole desktop shell, live, no rebuild.
         "CTRL$mainMod,R,exec,rice toggle"
 
+        # Bitwarden overlay (Caelestia-styled Quickshell drawer, see ../../modules/bitwarden/).
+        # Uses Hyprland GlobalShortcut for 0ms wakeup when bitwarden-overlay.service
+        # is running; kept off SUPER+U because claude-agents.nix owns SUPER+U.
+        "$mainMod SHIFT,P,global,bitwarden-overlay:toggle"
+        "$mainMod ALT,P,global,bitwarden-overlay:add"
+        "$mainMod CTRL,P,global,bitwarden-overlay:generate"
+
         # Graphide-shell surfaces with no caelestia equivalent. Under
         # caelestia they pop a "no such surface" notification rather than
         # doing nothing silently.
         "$mainMod,U,global,graphide:vault"
-        "$mainMod,U,exec,rice key vault"
         "$mainMod SHIFT,U,global,graphide:accounts"
         "$mainMod SHIFT,U,exec,rice key accounts"
         "$mainMod,B,global,graphide:bar"
@@ -170,15 +176,28 @@ in
         "$mainMod SHIFT,9,movetoworkspace,9"
         "$mainMod SHIFT,0,movetoworkspace,10"
 
-        # Move workspace to monitor
-        "$mainMod SHIFT, comma,  movecurrentworkspacetomonitor, DP-5"
-        "$mainMod SHIFT, comma,  movecurrentworkspacetomonitor, DP-6"
-        "$mainMod SHIFT, comma,  movecurrentworkspacetomonitor, DP-7"
-        "$mainMod SHIFT, comma,  movecurrentworkspacetomonitor, DP-4"
-        "$mainMod SHIFT, comma,  movecurrentworkspacetomonitor, DP-1"
-        "$mainMod SHIFT, comma,  movecurrentworkspacetomonitor, DP-2"
-        "$mainMod SHIFT, comma,  movecurrentworkspacetomonitor, DP-3"
-        "$mainMod SHIFT, period, movecurrentworkspacetomonitor, eDP-1"
+        # Monitors (laptop eDP-1 on left = 6-10, external on right = 1-5)
+        # Focus monitor: left / right / toggle other
+        "$mainMod, comma,       exec, hypr-monitor-action focus l"
+        "$mainMod, period,      exec, hypr-monitor-action focus r"
+        "$mainMod, slash,       exec, hypr-monitor-action focus next"
+
+        # Send active window to monitor's active workspace (focus follows)
+        "$mainMod SHIFT, comma,  exec, hypr-monitor-action send-window l"
+        "$mainMod SHIFT, period, exec, hypr-monitor-action send-window r"
+        "$mainMod SHIFT, slash,  exec, hypr-monitor-action send-window next"
+
+        # Send active window silently (keep focus on current monitor)
+        "$mainMod ALT, comma,   exec, hypr-monitor-action send-window l --silent"
+        "$mainMod ALT, period,  exec, hypr-monitor-action send-window r --silent"
+
+        # Move whole workspace to monitor / swap the two monitors' workspaces
+        "$mainMod CTRL, comma,  exec, hypr-monitor-action move-workspace l"
+        "$mainMod CTRL, period, exec, hypr-monitor-action move-workspace r"
+        "$mainMod CTRL, slash,  exec, hypr-monitor-action swap-workspaces"
+
+        # Re-snap workspaces back to the default 1-5 / 6-10 split
+        "$mainMod ALT, slash,   exec, hypr-monitor-sync --once"
 
         # Dylan's Law
         "$mainMod CTRL SHIFT, P, exec, brave --incognito https://pornhub.com"

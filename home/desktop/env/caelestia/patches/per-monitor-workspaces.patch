@@ -1,0 +1,54 @@
+--- a/modules/bar/components/workspaces/Workspaces.qml
++++ b/modules/bar/components/workspaces/Workspaces.qml
+@@ -21,8 +21,18 @@
+     readonly property int activeWsId: monitor.activeWorkspace?.id ?? 1
+     readonly property int activeWsIdx: workspaceIndex(activeWsId)
+     readonly property int shown: Math.max(1, Config.bar.workspaces.shown)
++    readonly property bool perMonitorSlots: Config.bar.workspaces.showUnoccupied && Config.bar.workspaces.perMonitor
+ 
+     readonly property var wsIds: {
++        if (perMonitorSlots) {
++            const owned = Hypr.workspaces.values
++                .filter(w => w.id > 0 && (w.id <= shown || w.id === activeWsId) && w.monitor === root.monitor)
++                .map(w => w.id)
++                .sort((a, b) => a - b);
++            if (owned.length > 0)
++                return owned;
++        }
++
+         if (Config.bar.workspaces.showUnoccupied)
+             return Array.from({
+                 length: shown
+@@ -56,7 +66,7 @@
+     property real blur: onSpecial ? 1 : 0
+ 
+     function workspaceIndex(id: int): int {
+-        if (!Config.bar.workspaces.showUnoccupied)
++        if (!Config.bar.workspaces.showUnoccupied || perMonitorSlots)
+             return wsIds.indexOf(id);
+ 
+         let index = id - 1;
+@@ -122,7 +132,7 @@
+ 
+             delegate: Workspace {
+                 activeWsId: root.activeWsId
+-                ws: Config.bar.workspaces.showUnoccupied ? root.groupOffset + index + 1 : modelData
++                ws: Config.bar.workspaces.showUnoccupied && !root.perMonitorSlots ? root.groupOffset + index + 1 : modelData
+                 monitor: root.monitor
+ 
+                 displayType: Config.bar.workspaces.displayType
+@@ -161,11 +171,14 @@
+             active: Config.bar.workspaces.activeIndicator
+ 
+             sourceComponent: ActiveIndicator {
++                readonly property bool monFocused: Hypr.focusedMonitor === root.monitor
+                 activeWs: {
+                     workspaces.itemsDirty;
+                     return workspaces.itemAtIndex(root.activeWsIdx) as Workspace;
+                 }
+                 mask: workspaces
++                color: monFocused ? Colours.palette.m3primary : Colours.palette.m3surfaceContainerHighest
++                contentColour: monFocused ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+             }
+         }
+ 

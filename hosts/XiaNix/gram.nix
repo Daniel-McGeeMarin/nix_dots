@@ -53,6 +53,22 @@
   # `sudo modprobe ucsi_acpi`. Worth retrying after a BIOS update from LG.
   boot.blacklistedKernelModules = [ "ucsi_acpi" ];
 
+  # Keep Meteor Lake Thunderbolt 4 / USB4 host controllers and their PCIe root
+  # ports out of D3cold runtime suspend (2026-12-03).
+  #
+  # With ucsi_acpi blacklisted (above), the two USB-C ports' controllers
+  # (00:0d.0 xHCI, 00:0d.2/00:0d.3 TB4 NHI #0/#1, 00:07.0/00:07.2 TB4 PCIe
+  # root ports) drop into D3cold when idle and can fail to wake on hotplug,
+  # leaving a port dead. Keeping them in D0 costs minimal idle power and avoids
+  # D3cold wakeup wedges.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x7ec0", ATTR{power/control}="on"
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x7ec2", ATTR{power/control}="on"
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x7ec3", ATTR{power/control}="on"
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x7ec4", ATTR{power/control}="on"
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x7ec6", ATTR{power/control}="on"
+  '';
+
   hardware.firmware = [ pkgs.sof-firmware ];
 
   environment.systemPackages = with pkgs; [
@@ -88,5 +104,6 @@
     SDL_IM_MODULE = "fcitx";
     GLFW_IM_MODULE = "ibus";
     NIXOS_OZONE_WL = "1";
+    ELECTRON_OZONE_PLATFORM_HINT = "auto";
   };
 }

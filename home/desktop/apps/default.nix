@@ -1,6 +1,7 @@
 { config, lib, pkgs, inputs, osConfig, ... }:
 {
   imports = [
+    ./comms-hub.nix
     ./firefox.nix
     ./foot.nix
     ./kitty.nix
@@ -9,6 +10,7 @@
     ./orca.nix
     ./paseo.nix
     ./signal-desktop.nix
+    ./t3code.nix
     ./wispr-flow.nix
     ./wlctl.nix
     ./zathura.nix

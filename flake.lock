@@ -301,22 +301,63 @@
         "url": "ssh://git@github.com/graphideHQ/monolith"
       }
     },
+    "graphide-fold": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793299063,
+        "narHash": "sha256-hhFFARQKC74hg/d28//+Sq8W46tcAHzLK93Nue20WHU=",
+        "ref": "main",
+        "rev": "4b69c38dc0bdbdae7cb4a4355b3b7611a4d72f55",
+        "revCount": 5291,
+        "type": "git",
+        "url": "ssh://git@github.com/GraphideHQ/graphide-fold"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/GraphideHQ/graphide-fold"
+      }
+    },
+    "graphide-ide": {
+      "inputs": {
+        "nixpkgs": [
+          "graphide-tools",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793664631,
+        "narHash": "sha256-+yun/a5U726jRRFkvv/j/bxEWPpuJ3b5ibx4bZFAeCQ=",
+        "ref": "refs/heads/master",
+        "rev": "c118cd00867aacbeae33a23612025618e098fdd1",
+        "revCount": 11486,
+        "type": "git",
+        "url": "ssh://git@github.com/GraphideHQ/graphide-ide"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/GraphideHQ/graphide-ide"
+      }
+    },
     "graphide-tools": {
       "inputs": {
         "agenix": "agenix_3",
         "disko": "disko",
         "flake-utils": "flake-utils_2",
+        "graphide-fold": "graphide-fold",
+        "graphide-ide": "graphide-ide",
         "monolith": "monolith",
         "monolith-fullgr": "monolith-fullgr",
         "nixpkgs": "nixpkgs_5",
-        "nixpkgs-matrix": "nixpkgs-matrix"
+        "nixpkgs-aiproxy": "nixpkgs-aiproxy",
+        "nixpkgs-matrix": "nixpkgs-matrix",
+        "nixpkgs-matrixserv": "nixpkgs-matrixserv"
       },
       "locked": {
-        "lastModified": 1793296935,
-        "narHash": "sha256-RdOazuWd6E9bFpYwV+y9jnapZlAVHT/qNCAnYdiw01A=",
+        "lastModified": 1796036975,
+        "narHash": "sha256-DkzW3cl/P2GgzZqu5piFrUNo6gD9YB1GvtcbxDV1fUA=",
         "ref": "refs/heads/master",
-        "rev": "b49b901c7fe6e298865458fe28a6e221288415f9",
-        "revCount": 3010,
+        "rev": "25025aa1289a9013d12c69c92fa37634fa82ceaf",
+        "revCount": 3931,
         "type": "git",
         "url": "ssh://git@github.com/GraphideHQ/graphide-tools"
       },
@@ -424,11 +465,11 @@
         "sops-nix": "sops-nix_2"
       },
       "locked": {
-        "lastModified": 1793291167,
-        "narHash": "sha256-2e7lldzb/GcPOoiMl1NJU4kzW/YpB/6uIXzR9b2hYNI=",
+        "lastModified": 1793528294,
+        "narHash": "sha256-j8P8B14lsbqYVtF47/DwXZTCDIkbzd9NDO4jW2wB9YU=",
         "ref": "master",
-        "rev": "81698b0ed4d8cde69d47a6c21158f39e0f06577f",
-        "revCount": 37282,
+        "rev": "7d420e9b47815b35f853aae9c553978a8fb6d601",
+        "revCount": 37610,
         "type": "git",
         "url": "ssh://git@github.com/GraphideHQ/monolith"
       },
@@ -488,6 +529,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-aiproxy": {
+      "locked": {
+        "lastModified": 1794552581,
+        "narHash": "sha256-qXFIqA6FCcx7XeDzw0ZNlkDT9UiCzrNDwK8RuU8RcHM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f1e5c356f35d07e7b71a6b5e6c9338e0b029e0c0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f1e5c356f35d07e7b71a6b5e6c9338e0b029e0c0",
+        "type": "github"
+      }
+    },
     "nixpkgs-electron-pin": {
       "locked": {
         "lastModified": 1781048378,
@@ -520,13 +577,29 @@
         "type": "github"
       }
     },
+    "nixpkgs-matrixserv": {
+      "locked": {
+        "lastModified": 1795963614,
+        "narHash": "sha256-n1a5xx+EsopmJXtW7iCKm/ZdWxndx4FJT8ZFpGbvkXo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9aa1957a97793db1ac0df0b9f6a9d1da286a24f9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1792094642,
-        "narHash": "sha256-zp8ToDMnqZcu4o4IH9pdwXFXGp7yLm/M0dEnNWnyd7I=",
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "fe13242281a67641c0102cdb1087f0ebe586c7df",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
         "type": "github"
       },
       "original": {

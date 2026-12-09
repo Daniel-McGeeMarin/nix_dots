@@ -9,8 +9,14 @@ in
 
     ### Monitors and devices ###
     monitor = [
-      "eDP-1,preferred,auto,1.5"
-      "DP-5,preferred,auto,1.5"
+      # Laptop panel on the left (logical 1920x1200 at 1.5x scale).
+      "eDP-1,preferred,0x0,1.5"
+      # Desk monitor (Sceptre Y27) on the right at its native 120Hz mode.
+      "desc:Sceptre Tech Inc Sceptre Y27 MXX275BIG0001,2560x1440@120,auto-right,1"
+      # JVC TV: use its widescreen mode instead of the 4:3 high-refresh mode.
+      "desc:Shenzhen MTC Co. Ltd JVC TV,1920x1080@60,auto-right,1"
+      # Any other external monitor plugged into any port: right of eDP-1, highest refresh.
+      ",highrr,auto-right,auto"
     ];
 
     device = [
@@ -23,6 +29,7 @@ in
       "nmcli radio wifi off && nmcli radio wifi on &"
       "bwfloat &"
       "squeekboard &"
+      "comms-hub &"
       "signal-desktop &"
       "kitty --class StartupTerm &"
 
@@ -55,21 +62,28 @@ in
       };
     };
 
-    cursor.no_hardware_cursors = 1;
+    cursor = {
+      no_hardware_cursors = 1;
+      # Keep cursor on the target monitor when jumping workspaces by keyboard,
+      # so follow_mouse=1 doesn't yank focus back to the previous screen.
+      warp_on_change_workspace = 1;
+    };
 
     ### Appearance ###
     general = {
       gaps_in = 6;
       gaps_out = 10;
       border_size = 2;
-      "col.active_border" = "rgba(e6e6e6cc) rgba(d0d0d0aa) 45deg";
-      "col.inactive_border" = "rgba(595959aa)";
+      "col.active_border" = "rgba(f5f5f5ee) rgba(c8c8c8cc) 45deg";
+      "col.inactive_border" = "rgba(44444488)";
       layout = "master";
       allow_tearing = false;
     };
 
     decoration = {
       rounding = 10;
+      dim_inactive = true;
+      dim_strength = 0.12;
       blur = {
         enabled = true;
         size = 3;

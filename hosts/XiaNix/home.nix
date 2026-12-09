@@ -17,6 +17,18 @@
   home.username = "xia";
   home.homeDirectory = "/home/xia";
 
+  # Root's nix.gc (system/default.nix) only expires system generations; it never
+  # touches ~/.local/state/nix/profiles/{home-manager,profile}, where daily
+  # ai-cli-autoupdate runs piled up 900+ generations (>100 GiB of dead store).
+  # mkDefault lets NixOS's inline home-manager module pass osConfig.nix.package
+  # without colliding, while still setting lix for standalone `home-manager switch`.
+  nix.package = lib.mkDefault pkgs.lix;
+  nix.gc = {
+    automatic = true;
+    dates = "23:30";
+    options = "--delete-older-than 7d";
+  };
+
   programming.enable = true;
   ai.enable = false;
   ai.claudeCode.enable = true;
@@ -39,6 +51,10 @@
   # `graphide-autoupdate` instead of a 30m background timer. See the monolith's
   # nix/home-manager/graphide.nix for why the update script stays on PATH.
   graphide.autoUpdate.enable = false;
+  # YC CLI (`yc`) plus local ACP bridges (`yc-acp`, `qm-acp`) merged into
+  # T3 Code's ~/.t3/userdata/settings.json. Defaults to `graphide.enable`, so
+  # opt in explicitly while `graphide.enable` stays false.
+  graphide.yc.enable = true;
   programs.claudeAgents.enable = true;
   # Ben's account system (monolith utilities/scripts/accounts): graphide-claude
   # and graphide-codex wrappers pick an account per new launch, and a watcher

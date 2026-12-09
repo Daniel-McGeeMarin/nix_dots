@@ -82,12 +82,29 @@
           config.allowUnfree = true;
         };
       };
+      # nixpkgs lags Claude Code's own releases by days (2026-11-09: nixpkgs
+      # had 2.1.318, Fable 5.2 needs 2.1.321). claude-code.manifest.json pins
+      # a release straight from Anthropic's download server; whichever of it
+      # and nixpkgs-unstable is newer wins, so ai-cli-autoupdate takes over
+      # again once nixpkgs catches up. Bump it with
+      #   v=$(curl -fsSL https://downloads.claude.ai/claude-code-releases/latest)
+      #   curl -fsSL https://downloads.claude.ai/claude-code-releases/$v/manifest.zst.json \
+      #     -o home/term/modules/claude-code.manifest.json
+      claudeCodeManifest = nixpkgs.lib.importJSON ./home/term/modules/claude-code.manifest.json;
+      newestClaudeCode = pkg:
+        if nixpkgs.lib.versionOlder pkg.version claudeCodeManifest.version
+        then pkg.override { manifest = claudeCodeManifest; }
+        else pkg;
       overlay-unstable-unfree = final: prev: {
         unstable = prev.unstable // {
-          unfree = import nixpkgs-unstable {
-            inherit system;
-            config.allowUnfree = true;
-          };
+          unfree =
+            let
+              unfree = import nixpkgs-unstable {
+                inherit system;
+                config.allowUnfree = true;
+              };
+            in
+            unfree // { claude-code = newestClaudeCode unfree.claude-code; };
         };
       };
       # See nixpkgs-electron-pin input above for explanation.
