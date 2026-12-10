@@ -1,9 +1,4 @@
 { pkgs, lib, ... }:
-let
-  hyprWorkspaceCycle = pkgs.writeShellScriptBin "hypr-workspace-cycle" (builtins.readFile ./hypr-workspace-cycle.sh);
-  hyprWorkspaceNext = pkgs.writeShellScriptBin "hypr-workspace-next" ''exec "${hyprWorkspaceCycle}/bin/hypr-workspace-cycle" next'';
-  hyprWorkspacePrev = pkgs.writeShellScriptBin "hypr-workspace-prev" ''exec "${hyprWorkspaceCycle}/bin/hypr-workspace-cycle" prev'';
-in
 {
   wayland.windowManager.hyprland.settings = {
 
@@ -35,14 +30,7 @@ in
 
       "${pkgs.kdePackages.kdeconnect-kde}/bin/kdeconnect-indicator &"
 
-      "sleep 4"
-      "[workspace 22 silent; fullscreen] flatpak run com.github.xournalpp.xournalpp"
       "firefox"
-
-      "${hyprWorkspaceCycle}/bin/hypr-workspace-cycle rotation-vertical"
-      "waydroid show-full-ui &"
-      "flatpak run com.github.xournalpp.xournalpp &"
-      "sleep 12 && ${hyprWorkspaceCycle}/bin/hypr-workspace-cycle rotation-landscape &"
     ];
 
     ### Input hardware ###

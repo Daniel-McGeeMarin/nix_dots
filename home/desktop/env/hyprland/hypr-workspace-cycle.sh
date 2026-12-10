@@ -6,9 +6,10 @@
 # Usage: hypr-workspace-cycle (next|prev|toggle|toggle-rotation|rotation-vertical|rotation-landscape)
 #
 #   next/prev           - Moves within current range; saves position to range-specific cache.
-#   toggle              - Jumps between RANGES; restores last-used workspace. If
-#                         ROTATE_WITH_TOGGLE_RANGE=1, also rotates to vertical when
-#                         entering TOGGLE_RANGES (21–22) and to landscape when leaving.
+#   toggle              - Toggle Waydroid on/off: when off, rotate to vertical,
+#                         switch to workspace 21, and launch Waydroid; when on
+#                         (or already in 21–22), restore previous workspace +
+#                         landscape rotation and stop the Waydroid session.
 #   toggle-rotation     - Toggle display rotation only (for corner gesture; no waydroid).
 #   rotation-vertical   - Set display to vertical (for exec-once / scripts).
 #   rotation-landscape  - Set display to landscape (for exec-once / scripts).
@@ -17,6 +18,7 @@
 # CONFIGURATION
 #-------------------------------------------------------------------------------
 TOGGLE_RANGE="21-22"
+WAYDROID_WS="21"
 
 # Rotation when entering/leaving TOGGLE_RANGE (e.g. vertical for 21–22, landscape otherwise)
 # Set to 1 to enable; 0 to disable.
@@ -137,23 +139,114 @@ if (( CURRENT_NUM >= 1 && CURRENT_NUM <= 10 )); then
   echo "$CURRENT_NUM" > "$CACHE_DIR/last_normal"
 fi
 
-#--- TOGGLE LOGIC (Range Jumping between normal workspaces and 21-22) ---
+# Waydroid lifecycle helpers
+WAYDROID_PIDFILE="$CACHE_DIR/waydroid.pid"
+
+waydroid_pid_alive() {
+  [[ -f "$WAYDROID_PIDFILE" ]] || return 1
+  local pid
+  pid=$(cat "$WAYDROID_PIDFILE" 2>/dev/null || true)
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  [[ -r "/proc/$pid/cmdline" ]] || return 1
+  tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'waydroid'
+}
+
+waydroid_is_running() {
+  if waydroid status 2>/dev/null | grep -q 'Session:[[:space:]]*RUNNING'; then
+    return 0
+  fi
+  if waydroid_pid_alive; then
+    return 0
+  fi
+  if "$HYPRCTL" clients -j 2>/dev/null | "$JQ" -e 'any(.[]; .class == "Waydroid" or (.class | startswith("waydroid.")))' >/dev/null 2>&1; then
+    return 0
+  fi
+  return 1
+}
+
+start_waydroid() {
+  # Detach in its own session and close lock fd 9 so the long-lived waydroid
+  # process never holds toggle.lock.
+  setsid waydroid show-full-ui </dev/null >/dev/null 2>&1 9>&- &
+  echo $! > "$WAYDROID_PIDFILE"
+  disown 2>/dev/null || true
+}
+
+stop_waydroid() {
+  waydroid session stop >/dev/null 2>&1 || true
+  # Clean up a still-booting show-full-ui process if it hadn't registered on DBus yet.
+  if waydroid_pid_alive; then
+    local pid
+    pid=$(cat "$WAYDROID_PIDFILE" 2>/dev/null || true)
+    kill "$pid" 2>/dev/null || true
+  fi
+  rm -f "$WAYDROID_PIDFILE"
+}
+
+laptop_active_ws() {
+  "$HYPRCTL" monitors -j 2>/dev/null \
+    | "$JQ" -r --arg n "$ROTATE_SCREEN" '.[] | select(.name == $n and .disabled == false) | .activeWorkspace.id // empty' \
+    | head -n1
+}
+
+notify() {
+  command -v notify-send >/dev/null 2>&1 && notify-send -t 2000 -a Waydroid "Waydroid" "$1" || true
+}
+
+#--- TOGGLE LOGIC (Open/close Waydroid on workspace 21 + rotate screen) ---
 if [[ "$DIRECTION" == "toggle" ]]; then
+  exec 9>"$CACHE_DIR/toggle.lock"
+  flock -w 10 9 || exit 1
+
   CURRENT_RANGE=$(find_range_for_workspace "$CURRENT_NUM")
 
-  if [[ "$CURRENT_RANGE" == "$TOGGLE_RANGE" ]]; then
-    if [[ -f "$CACHE_DIR/last_normal" ]]; then
-      TARGET=$(cat "$CACHE_DIR/last_normal")
+  if waydroid_is_running || [[ "$CURRENT_RANGE" == "$TOGGLE_RANGE" ]]; then
+    if [[ "$CURRENT_RANGE" == "$TOGGLE_RANGE" ]]; then
+      if [[ -f "$CACHE_DIR/last_normal" ]]; then
+        TARGET=$(cat "$CACHE_DIR/last_normal")
+      else
+        TARGET=1
+      fi
+      # In dual-monitor mode, if last_normal is on the external monitor,
+      # also restore eDP-1 off workspace 21/22 onto its previous laptop workspace.
+      if (( ENABLED_MONITORS >= 2 )); then
+        LAPTOP_TARGET=6
+        [[ -f "$CACHE_DIR/last_laptop" ]] && LAPTOP_TARGET=$(cat "$CACHE_DIR/last_laptop")
+        if [[ "$LAPTOP_TARGET" != "$TARGET" ]]; then
+          "$HYPRCTL" dispatch workspace "$LAPTOP_TARGET" >/dev/null 2>&1 || true
+        fi
+      fi
+      apply_landscape
+      "$HYPRCTL" dispatch workspace "$TARGET"
     else
-      TARGET=1
+      # Waydroid was running on workspace 21 while user was focused on another workspace.
+      # Keep the current workspace focused, restore eDP-1 if it is still on 21, and rotate back.
+      LAPTOP_WS=$(laptop_active_ws)
+      if (( ENABLED_MONITORS >= 2 )) && [[ "$LAPTOP_WS" == "$WAYDROID_WS" ]]; then
+        LAPTOP_TARGET=6
+        [[ -f "$CACHE_DIR/last_laptop" ]] && LAPTOP_TARGET=$(cat "$CACHE_DIR/last_laptop")
+        "$HYPRCTL" dispatch workspace "$LAPTOP_TARGET" >/dev/null 2>&1 || true
+        "$HYPRCTL" dispatch workspace "$CURRENT_NUM" >/dev/null 2>&1 || true
+      fi
+      apply_landscape
     fi
-    apply_landscape
+
+    if waydroid_is_running; then
+      notify "Closing Waydroid..."
+      stop_waydroid
+    fi
   else
-    TARGET=$(get_range_last_ws "$TOGGLE_RANGE")
+    LAPTOP_WS=$(laptop_active_ws)
+    if [[ "$LAPTOP_WS" =~ ^[0-9]+$ ]] && (( LAPTOP_WS >= 1 && LAPTOP_WS <= 10 )); then
+      echo "$LAPTOP_WS" > "$CACHE_DIR/last_laptop"
+    fi
+
     apply_vertical
+    "$HYPRCTL" dispatch workspace "$WAYDROID_WS"
+    notify "Starting Waydroid..."
+    start_waydroid
   fi
 
-  "$HYPRCTL" dispatch workspace "$TARGET"
   exit 0
 fi
 

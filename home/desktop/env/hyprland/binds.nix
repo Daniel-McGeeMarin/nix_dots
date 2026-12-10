@@ -138,7 +138,7 @@ in
         "$mainMod,T,togglespecialworkspace,todo"
         "$mainMod SHIFT,T,movetoworkspace,special:todo"
 
-        # Workspace cycle (1-12 normal; 21 waydroid; 22 xournal++)
+        # Toggle Waydroid on/off (workspace 21 + portrait rotation); Shift+X for workspace 22
         "$mainMod,X,exec,${hyprWorkspaceCycle}/bin/hypr-workspace-cycle toggle"
         "$mainMod SHIFT,X,workspace, 22"
         "$mainMod,mouse_down,exec,${hyprWorkspaceNext}/bin/hypr-workspace-next"
