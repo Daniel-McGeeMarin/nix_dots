@@ -27,7 +27,10 @@
       fsType = "ext4";
     };
 
-  boot.initrd.luks.devices."luks-6eebbd3d-bbdf-440b-980d-2218be1f17e9".device = "/dev/disk/by-uuid/6eebbd3d-bbdf-440b-980d-2218be1f17e9";
+  boot.initrd.luks.devices."luks-6eebbd3d-bbdf-440b-980d-2218be1f17e9" = {
+    device = "/dev/disk/by-uuid/6eebbd3d-bbdf-440b-980d-2218be1f17e9";
+    allowDiscards = true;
+  };
 
   fileSystems."/boot" =
     { device = "/dev/disk/by-uuid/DF5C-C6B2";
@@ -40,7 +43,10 @@
       fsType = "ext4";
     };
 
-  boot.initrd.luks.devices."luks-2b32a316-3fbc-410f-aae1-808ab399d606".device = "/dev/disk/by-uuid/2b32a316-3fbc-410f-aae1-808ab399d606";
+  boot.initrd.luks.devices."luks-2b32a316-3fbc-410f-aae1-808ab399d606" = {
+    device = "/dev/disk/by-uuid/2b32a316-3fbc-410f-aae1-808ab399d606";
+    allowDiscards = true;
+  };
 
   swapDevices =
     [ { device = "/dev/disk/by-uuid/aedca5c5-243f-4c21-aaf1-be378bf42adb"; }
