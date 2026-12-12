@@ -46,6 +46,7 @@ in
             (extension "bitwarden-password-manager" "{446900e4-71c2-419f-a6a7-df9c091e268b}")
             (extension "video-downloadhelper"       "{b9db16a4-6edc-47ec-a1f4-b86292ed211d}")
             (extension "libredirect"                "7esoorv3@alefvanoon.anonaddy.me")
+            (extension "aw-watcher-web"             "{ef87d84c-2127-493f-b952-5b4e744245bc}")
           ] // {
             # Dropped 2026-10-26: CaelestiaFox themed the browser and pages
             # from the shell's colour scheme, through Dark Reader. Blocked, not

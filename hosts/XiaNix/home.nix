@@ -98,8 +98,14 @@
 
   desktop = {
     gaming.enable = true;
+    telemetry.enable = true;
     workmic.enable = true;
   };
+
+  # Personal zero-knowledge 2 TB Google Drive (~/Cloud, rclone crypt) + daily
+  # encrypted restic snapshots of tiny local state (keys, Signal backups,
+  # local.nix). Recovery keys live in Bitwarden (`rbw`); zero XiaServer contact.
+  personalCloud.enable = true;
 
   home.packages = [
     pkgs.nix-output-monitor
