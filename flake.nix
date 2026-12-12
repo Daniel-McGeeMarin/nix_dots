@@ -95,8 +95,40 @@
         if nixpkgs.lib.versionOlder pkg.version claudeCodeManifest.version
         then pkg.override { manifest = claudeCodeManifest; }
         else pkg;
+      # nixpkgs also lags Codex CLI releases by days (2026-12-11: nixpkgs had
+      # 0.174.0, GPT-6.3 Astra landed in 0.177.3). Use OpenAI's official static
+      # musl binaries whenever this pin is newer than nixpkgs-unstable, so
+      # ai-cli-autoupdate takes over again once nixpkgs catches up.
+      codexPinVersion = "0.177.3";
+      codexPrebuilt = pkgs.stdenvNoCC.mkDerivation {
+        pname = "codex";
+        version = codexPinVersion;
+        src = pkgs.fetchurl {
+          url = "https://github.com/openai/codex/releases/download/rust-v${codexPinVersion}/codex-x86_64-unknown-linux-musl.tar.gz";
+          hash = "sha256-vZg/KgUlzvc2KH6G7Mx0G1GGclLuqJHswpZ61sg+GRo=";
+        };
+        codeModeHostSrc = pkgs.fetchurl {
+          url = "https://github.com/openai/codex/releases/download/rust-v${codexPinVersion}/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz";
+          hash = "sha256-86BtbLsJN5anuwXk/Vv0mDD09PfBrRNwvz1qGRMlEs4=";
+        };
+        dontUnpack = true;
+        installPhase = ''
+          mkdir -p $out/bin
+          tar -xzf $src -C $out/bin
+          mv $out/bin/codex-x86_64-unknown-linux-musl $out/bin/codex
+          tar -xzf $codeModeHostSrc -C $out/bin
+          mv $out/bin/codex-code-mode-host-x86_64-unknown-linux-musl $out/bin/codex-code-mode-host
+          chmod +x $out/bin/codex $out/bin/codex-code-mode-host
+        '';
+        meta.mainProgram = "codex";
+      };
+      newestCodex = pkg:
+        if nixpkgs.lib.versionOlder pkg.version codexPinVersion
+        then codexPrebuilt
+        else pkg;
       overlay-unstable-unfree = final: prev: {
         unstable = prev.unstable // {
+          codex = newestCodex prev.unstable.codex;
           unfree =
             let
               unfree = import nixpkgs-unstable {
