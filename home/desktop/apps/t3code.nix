@@ -9,11 +9,11 @@
 # lib.fakeHash, rebuild, and paste the hash Nix prints.
 let
   pname = "t3code";
-  version = "0.1.15-fork.21";
+  version = "0.1.15-fork.22";
 
   src = pkgs.fetchurl {
     url = "https://github.com/Daniel-McGeeMarin/t3code/releases/download/v${version}/T3-Code-x86_64.AppImage";
-    hash = "sha256-MVov0L87WGZ3a8aZRNNgRU8r4NPIgUQpSEbA21SU+Ps=";
+    hash = "sha256-3k6gD4SOOFoosWuE5n+aPt92QPz1OhU9ZJncAArhwqc=";
   };
 
   contents = pkgs.appimageTools.extract { inherit pname version src; };
